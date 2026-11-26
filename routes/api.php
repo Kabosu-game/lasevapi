@@ -172,5 +172,42 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('assistant/checkin', [\App\Http\Controllers\Api\AssistantController::class, 'checkin']);
         Route::get('companion/notifications', [\App\Http\Controllers\Api\AssistantController::class, 'notifications']);
     });
+
+    // COMPAGNONS DE FORCE : les 7 Loas, compagnon actif, missions et suggestion
+    Route::prefix('companions')->controller(\App\Http\Controllers\Api\ForceCompanionController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::get('quiz', 'quiz');
+        Route::get('today', 'today');
+        Route::post('suggest', 'suggest')->middleware('throttle:30,1');
+        Route::post('missions/{mission}/complete', 'complete')->whereNumber('mission')->middleware('throttle:60,1');
+        Route::get('{slug}', 'show');
+        Route::post('{slug}/activate', 'activate')->middleware('throttle:30,1');
+    });
+
+    // LASÈV ART : galerie, défis créatifs, communauté et profils créatifs
+    Route::prefix('art')->controller(\App\Http\Controllers\Api\ArtController::class)->group(function () {
+        Route::get('home', 'home');
+        Route::get('categories', 'categories');
+        Route::get('inspiration', 'inspiration');
+        Route::get('works', 'works');
+        Route::post('works', 'store')->middleware('throttle:20,1');
+        Route::get('works/{work}', 'show')->whereNumber('work');
+        Route::post('works/{work}', 'update')->whereNumber('work')->middleware('throttle:30,1');
+        Route::delete('works/{work}', 'destroy')->whereNumber('work');
+        Route::post('works/{work}/leave', 'leave')->whereNumber('work');
+        Route::post('works/{work}/like', 'like')->whereNumber('work')->middleware('throttle:120,1');
+        Route::post('works/{work}/favorite', 'favorite')->whereNumber('work')->middleware('throttle:120,1');
+        Route::post('works/{work}/comments', 'comment')->whereNumber('work')->middleware('throttle:20,1');
+        Route::post('works/{work}/report', 'report')->whereNumber('work')->middleware('throttle:10,1');
+        Route::delete('comments/{comment}', 'deleteComment')->whereNumber('comment');
+        Route::post('comments/{comment}/report', 'reportComment')->whereNumber('comment')->middleware('throttle:10,1');
+        Route::get('creators', 'creators');
+        Route::get('creators/{user}', 'creator')->whereNumber('user');
+        Route::post('creators/{user}/follow', 'follow')->whereNumber('user')->middleware('throttle:60,1');
+        Route::get('me', 'me');
+        Route::post('me', 'updateMe')->middleware('throttle:20,1');
+        Route::get('challenges', 'challenges');
+        Route::get('challenges/{challenge}', 'challenge')->whereNumber('challenge');
+    });
 });
 

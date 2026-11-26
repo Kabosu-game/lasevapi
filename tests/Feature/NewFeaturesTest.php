@@ -464,7 +464,7 @@ class NewFeaturesTest extends TestCase
         // Accueil : ordre et visibilité gérés dans l'admin.
         $menu = collect($this->getJson('/api/home-menu-items')->assertOk()->json());
         $this->assertSame(
-            ['assistant', 'oracles', 'activities', 'fitness', 'journal', 'challenges', 'inner-gates', 'sacred-space', 'articles', 'events', 'retreats', 'cuisine'],
+            ['assistant', 'companions', 'art', 'oracles', 'activities', 'fitness', 'journal', 'challenges', 'inner-gates', 'sacred-space', 'articles', 'events', 'retreats', 'cuisine'],
             $menu->where('is_visible', true)->sortBy('sort_order')->pluck('slug')->values()->all()
         );
 

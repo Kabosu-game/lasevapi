@@ -251,6 +251,18 @@
                 </a>
             </li>
             <li>
+                <a href="{{ route('admin.catalog.index', 'loas') }}" class="{{ in_array(request()->route('resource'), array_keys(\App\Admin\CatalogResources::forGroup('companions')), true) || request()->route('group') === 'companions' ? 'active' : '' }}">
+                    <i class="bi bi-stars"></i>
+                    <span>Compagnons de Force</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ route('admin.art-works.index') }}" class="{{ request()->routeIs('admin.art-works.*') || in_array(request()->route('resource'), array_keys(\App\Admin\CatalogResources::forGroup('art')), true) || request()->route('group') === 'art' ? 'active' : '' }}">
+                    <i class="bi bi-palette"></i>
+                    <span>LASÈV ART</span>
+                </a>
+            </li>
+            <li>
                 <a href="{{ route('admin.inner-gates.index') }}" class="{{ request()->routeIs('admin.inner-gates.*') ? 'active' : '' }}">
                     <i class="bi bi-door-open"></i>
                     <span>Face à toi (7 Portes)</span>

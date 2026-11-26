@@ -49,6 +49,13 @@ Route::get('/politique-confidentialite.html', function () {
     ]);
 })->name('privacy.policy');
 
+// LASÈV ART : page publique d'une œuvre partagée (visible sans être membre)
+Route::get('/art/oeuvres/{work}', function (\App\Models\ArtWork $work) {
+    abort_unless($work->isPublished(), 404);
+    $work->load(['user:id,name', 'collaborators:id,name', 'challenge', 'category']);
+    return view('art.work', ['work' => $work, 'art' => app(\App\Services\ArtService::class)]);
+})->whereNumber('work')->name('art.public');
+
 // Déploiement : migrations + optimize:clear (sans clé — restreindre côté serveur si besoin)
 Route::match(['get', 'post'], '/deploy/hook', DeployHookController::class)
     ->name('deploy.hook');
@@ -340,6 +347,30 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('companion/settings', [\App\Http\Controllers\Admin\CompanionMessageAdminController::class, 'settings'])->name('companion.settings');
         Route::post('companion/{companion}/toggle', [\App\Http\Controllers\Admin\CompanionMessageAdminController::class, 'toggle'])->name('companion.toggle');
         Route::resource('companion', \App\Http\Controllers\Admin\CompanionMessageAdminController::class)->except(['show']);
+
+        // COMPAGNONS DE FORCE et LASÈV ART : contenus gérés par l'admin générique
+        $catalog = \App\Http\Controllers\Admin\CatalogAdminController::class;
+        $resources = implode('|', \App\Admin\CatalogResources::names());
+        Route::get('catalog/settings/{group}', [$catalog, 'settings'])->name('catalog.settings')->whereIn('group', ['companions', 'art']);
+        Route::post('catalog/settings/{group}', [$catalog, 'saveSettings'])->name('catalog.settings.save')->whereIn('group', ['companions', 'art']);
+        Route::prefix('catalog/{resource}')->name('catalog.')->where(['resource' => $resources, 'id' => '[0-9]+'])->group(function () use ($catalog) {
+            Route::get('/', [$catalog, 'index'])->name('index');
+            Route::get('create', [$catalog, 'create'])->name('create');
+            Route::post('/', [$catalog, 'store'])->name('store');
+            Route::get('{id}/edit', [$catalog, 'edit'])->name('edit');
+            Route::put('{id}', [$catalog, 'update'])->name('update');
+            Route::delete('{id}', [$catalog, 'destroy'])->name('destroy');
+        });
+
+        // LASÈV ART : modération des œuvres, commentaires et signalements
+        $artWorks = \App\Http\Controllers\Admin\ArtWorkAdminController::class;
+        Route::get('art-works', [$artWorks, 'index'])->name('art-works.index');
+        Route::get('art-works/{artWork}', [$artWorks, 'show'])->name('art-works.show');
+        Route::post('art-works/{artWork}/status', [$artWorks, 'status'])->name('art-works.status');
+        Route::post('art-works/{artWork}/feature', [$artWorks, 'feature'])->name('art-works.feature');
+        Route::delete('art-works/{artWork}', [$artWorks, 'destroy'])->name('art-works.destroy');
+        Route::post('art-comments/{comment}/toggle', [$artWorks, 'toggleComment'])->name('art-comments.toggle');
+        Route::post('art-reports/{report}/resolve', [$artWorks, 'resolveReport'])->name('art-reports.resolve');
 
         // CMS - Gestion des paramètres de l'application
         Route::prefix('cms')->name('cms.')->group(function () {
