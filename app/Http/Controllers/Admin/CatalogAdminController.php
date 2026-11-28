@@ -140,6 +140,9 @@ class CatalogAdminController extends Controller
         if ($group === 'art') {
             $tabs[] = ['Œuvres et modération', route('admin.art-works.index'), 'bi-images', request()->routeIs('admin.art-works.*')];
         }
+        if ($group === 'fitness') {
+            $tabs[] = ['Programmes et leçons', route('admin.fitness-programs.index'), 'bi-collection-play', false];
+        }
         foreach (CatalogResources::forGroup($group) as $name => $def) {
             $tabs[] = [$def['title'], route('admin.catalog.index', $name), $def['icon'], request()->route('resource') === $name];
         }

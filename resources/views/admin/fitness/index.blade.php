@@ -8,6 +8,12 @@
     <a href="{{ route('admin.fitness-programs.create') }}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Nouveau programme</a>
 </div>
 
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="{{ route('admin.catalog.index', 'fitness-categories') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-grid-1x2"></i> Espaces sportifs</a>
+    <a href="{{ route('admin.catalog.index', 'fitness-milestones') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-award"></i> Niveaux et récompenses</a>
+    <a href="{{ route('admin.catalog.settings', 'fitness') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-sliders"></i> Textes d'accueil</a>
+</div>
+
 <div class="card">
     <div class="card-body">
         <div class="table-responsive">
@@ -19,7 +25,7 @@
                 @forelse($programs as $program)
                     <tr>
                         <td><a href="{{ route('admin.fitness-programs.show', $program) }}"><strong>{{ $program->title }}</strong></a></td>
-                        <td>{{ \App\Models\FitnessProgram::CATEGORIES[$program->category] ?? $program->category }}</td>
+                        <td>{{ \App\Models\FitnessProgram::categories()[$program->category] ?? $program->category }}</td>
                         <td>{{ \App\Models\FitnessProgram::LEVELS[$program->level] ?? $program->level }}</td>
                         <td>{{ $program->duration_days }} jours</td>
                         <td>{{ $program->lessons_count }}</td>

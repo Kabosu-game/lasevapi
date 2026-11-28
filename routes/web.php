@@ -351,8 +351,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // COMPAGNONS DE FORCE et LASÈV ART : contenus gérés par l'admin générique
         $catalog = \App\Http\Controllers\Admin\CatalogAdminController::class;
         $resources = implode('|', \App\Admin\CatalogResources::names());
-        Route::get('catalog/settings/{group}', [$catalog, 'settings'])->name('catalog.settings')->whereIn('group', ['companions', 'art']);
-        Route::post('catalog/settings/{group}', [$catalog, 'saveSettings'])->name('catalog.settings.save')->whereIn('group', ['companions', 'art']);
+        Route::get('catalog/settings/{group}', [$catalog, 'settings'])->name('catalog.settings')->whereIn('group', ['companions', 'art', 'fitness']);
+        Route::post('catalog/settings/{group}', [$catalog, 'saveSettings'])->name('catalog.settings.save')->whereIn('group', ['companions', 'art', 'fitness']);
         Route::prefix('catalog/{resource}')->name('catalog.')->where(['resource' => $resources, 'id' => '[0-9]+'])->group(function () use ($catalog) {
             Route::get('/', [$catalog, 'index'])->name('index');
             Route::get('create', [$catalog, 'create'])->name('create');

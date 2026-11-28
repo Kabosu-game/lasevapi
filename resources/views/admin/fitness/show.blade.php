@@ -7,7 +7,7 @@
     <div>
         <h1><i class="bi bi-activity"></i> {{ $program->title }}</h1>
         <small class="text-muted">
-            {{ \App\Models\FitnessProgram::CATEGORIES[$program->category] ?? $program->category }} —
+            {{ \App\Models\FitnessProgram::categories()[$program->category] ?? $program->category }} —
             {{ \App\Models\FitnessProgram::LEVELS[$program->level] ?? $program->level }} —
             {{ $program->duration_days }} jours —
             {{ $program->is_published ? 'Publié' : 'Brouillon' }}

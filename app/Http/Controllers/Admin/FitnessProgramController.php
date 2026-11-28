@@ -119,7 +119,7 @@ class FitnessProgramController extends Controller
         $data = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string|max:5000',
-            'category' => ['required', Rule::in(array_keys(FitnessProgram::CATEGORIES))],
+            'category' => ['required', Rule::in(array_keys(FitnessProgram::categories()))],
             'level' => ['required', Rule::in(array_keys(FitnessProgram::LEVELS))],
             'duration_days' => ['required', 'integer', Rule::in(FitnessProgram::DURATIONS)],
             'sort_order' => 'nullable|integer|min:0',

@@ -148,6 +148,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('oracle/draw', [\App\Http\Controllers\Api\OracleController::class, 'draw'])->middleware('throttle:10,1');
 
     // 3. FITNESS CENTER
+    Route::get('fitness/overview', [\App\Http\Controllers\Api\FitnessController::class, 'overview']);
     Route::get('fitness/programs', [\App\Http\Controllers\Api\FitnessController::class, 'programs']);
     Route::get('fitness/programs/{program}', [\App\Http\Controllers\Api\FitnessController::class, 'program']);
     Route::get('fitness/sessions', [\App\Http\Controllers\Api\FitnessController::class, 'sessions']);

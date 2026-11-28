@@ -23,12 +23,14 @@ class CatalogResources
     public const GROUPS = [
         'companions' => ['title' => 'Compagnons de Force', 'icon' => 'bi-stars'],
         'art' => ['title' => 'LASÈV ART', 'icon' => 'bi-palette'],
+        'fitness' => ['title' => 'Fitness Center', 'icon' => 'bi-activity'],
     ];
 
     /** Réglages (app_settings) modifiables dans chaque section. */
     public const SETTINGS = [
         'companions' => ['companions_tagline', 'companions_principle', 'companions_hero_image', 'companions_missions_per_day'],
         'art' => ['art_tagline', 'art_subtitle', 'art_intro', 'art_space_create', 'art_space_gallery', 'art_space_community', 'art_space_inspiration', 'art_requires_approval'],
+        'fitness' => ['fitness_title', 'fitness_subtitle', 'fitness_tagline', 'fitness_intro'],
     ];
 
     public static function names(): array
@@ -183,6 +185,57 @@ class CatalogResources
                     ['loa_ids', 'Compagnons vers lesquels oriente cette réponse', 'multiselect', 'nullable|array', ['options' => $loaOptions]],
                     ['weight', 'Poids', 'number', 'required|integer|min:1|max:10', ['col' => 6, 'default' => 1, 'help' => 'Points ajoutés à chaque compagnon coché.']],
                     ['minutes', 'Minutes disponibles', 'number', 'nullable|integer|min:1|max:600', ['col' => 6, 'help' => 'Uniquement pour la question du temps disponible.']],
+                ],
+            ],
+
+            // ---------- FITNESS CENTER ----------
+            'fitness-categories' => [
+                'group' => 'fitness',
+                'model' => \App\Models\FitnessCategory::class,
+                'title' => 'Espaces sportifs',
+                'singular' => 'un espace',
+                'icon' => 'bi-grid-1x2',
+                'folder' => 'fitness/categories',
+                'order' => [['sort_order', 'asc'], ['id', 'asc']],
+                'help' => 'Les espaces affichés sur la page d\'accueil du Fitness Center (01. Sport à la maison, 02. Yoga, 03. Vélo sur place…). Chaque programme est rangé dans un espace.',
+                'columns' => [
+                    ['', fn ($c) => ['image', $c->image_url]],
+                    ['Espace', fn ($c) => ['html', '<strong>' . e($c->name) . '</strong><br><small class="text-muted">' . e($c->description) . '</small>']],
+                    ['Programmes', fn ($c) => ['text', \App\Models\FitnessProgram::where('category', $c->key)->count() . ' programme(s)']],
+                    ['Actif', fn ($c) => ['bool', $c->is_active]],
+                ],
+                'fields' => [
+                    ['name', 'Nom', 'text', 'required|string|max:100', ['col' => 6, 'placeholder' => 'Vélo sur place']],
+                    ['key', 'Identifiant', 'text', 'required|string|max:32|alpha_dash|unique:fitness_categories,key,{id}', ['col' => 6, 'help' => 'Ne pas modifier si des programmes l\'utilisent.']],
+                    ['description', 'Description', 'text', 'nullable|string|max:255', ['placeholder' => 'Endurance et activité cardiovasculaire']],
+                    ['image', 'Image', 'image', 'nullable|image|max:5120', ['col' => 6]],
+                    ['sort_order', 'Ordre (numéro affiché)', 'number', 'nullable|integer|min:0|max:999', ['col' => 6]],
+                    ['is_active', 'Visible dans l\'app', 'checkbox', 'boolean', ['default' => true]],
+                ],
+            ],
+            'fitness-milestones' => [
+                'group' => 'fitness',
+                'model' => \App\Models\FitnessMilestone::class,
+                'title' => 'Niveaux et récompenses',
+                'singular' => 'un niveau ou une récompense',
+                'icon' => 'bi-award',
+                'order' => [['kind', 'desc'], ['metric', 'asc'], ['threshold', 'asc']],
+                'filters' => ['kind' => ['Type', fn () => \App\Models\FitnessMilestone::KINDS]],
+                'help' => '« Mes performances » : le niveau dépend du seuil atteint ; une récompense est obtenue dès que son seuil est atteint.',
+                'columns' => [
+                    ['Type', fn ($m) => ['badge', \App\Models\FitnessMilestone::KINDS[$m->kind] ?? $m->kind]],
+                    ['Nom', fn ($m) => ['html', '<strong>' . e($m->name) . '</strong><br><small class="text-muted">' . e($m->description) . '</small>']],
+                    ['Condition', fn ($m) => ['text', $m->threshold . ' · ' . (\App\Models\FitnessMilestone::METRICS[$m->metric] ?? $m->metric)]],
+                    ['Actif', fn ($m) => ['bool', $m->is_active]],
+                ],
+                'fields' => [
+                    ['kind', 'Type', 'select', 'required|in:level,badge', ['col' => 4, 'options' => fn () => \App\Models\FitnessMilestone::KINDS]],
+                    ['metric', 'Mesure', 'select', 'required|in:' . implode(',', array_keys(\App\Models\FitnessMilestone::METRICS)), ['col' => 4, 'options' => fn () => \App\Models\FitnessMilestone::METRICS]],
+                    ['threshold', 'Seuil', 'number', 'required|integer|min:0|max:100000', ['col' => 4, 'default' => 1]],
+                    ['name', 'Nom', 'text', 'required|string|max:255', []],
+                    ['description', 'Description', 'textarea', 'nullable|string|max:500', ['rows' => 2]],
+                    ['sort_order', 'Ordre', 'number', 'nullable|integer|min:0|max:999', ['col' => 4]],
+                    ['is_active', 'Actif', 'checkbox', 'boolean', ['default' => true]],
                 ],
             ],
 

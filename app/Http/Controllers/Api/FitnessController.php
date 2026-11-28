@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppSetting;
+use App\Models\FitnessCategory;
 use App\Models\FitnessLesson;
+use App\Models\FitnessMilestone;
 use App\Models\FitnessProgram;
 use App\Models\FitnessSession;
 use Illuminate\Http\Request;
@@ -73,6 +76,41 @@ class FitnessController extends Controller
         return response()->json(['success' => true, 'data' => $sessions, 'stats' => $this->stats($request)]);
     }
 
+    /**
+     * GET /fitness/overview : accueil du Fitness Center (textes de l'admin, espaces sportifs,
+     * progression générale, niveau et récompenses).
+     */
+    public function overview(Request $request)
+    {
+        $settings = AppSetting::where('group', 'fitness')->pluck('value', 'key');
+        $counts = FitnessProgram::where('is_published', true)->selectRaw('category, count(*) as n')->groupBy('category')->pluck('n', 'category');
+
+        $categories = FitnessCategory::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
+            ->values()
+            ->map(fn (FitnessCategory $c, $i) => [
+                'key' => $c->key,
+                'number' => $i + 1,
+                'name' => $c->name,
+                'description' => $c->description,
+                'image_url' => $c->image_url,
+                'programs_count' => (int) ($counts[$c->key] ?? 0),
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'texts' => [
+                    'title' => (string) ($settings['fitness_title'] ?? ''),
+                    'subtitle' => (string) ($settings['fitness_subtitle'] ?? ''),
+                    'tagline' => (string) ($settings['fitness_tagline'] ?? ''),
+                    'intro' => (string) ($settings['fitness_intro'] ?? ''),
+                ],
+                'categories' => $categories,
+                'stats' => $this->stats($request),
+            ],
+        ]);
+    }
+
     private function completedLessonIds(Request $request)
     {
         return FitnessSession::where('user_id', $request->user()->id)->distinct()->pluck('fitness_lesson_id');
@@ -99,12 +137,81 @@ class FitnessController extends Controller
             $cursor->subDay();
         }
 
-        return [
+        // Progression générale : leçons réalisées dans les programmes commencés.
+        $done = $this->completedLessonIds($request);
+        $doneByProgram = FitnessLesson::whereIn('id', $done)->pluck('fitness_program_id')->countBy();
+        $totals = FitnessLesson::whereIn('fitness_program_id', $doneByProgram->keys())
+            ->selectRaw('fitness_program_id, count(*) as n')->groupBy('fitness_program_id')->pluck('n', 'fitness_program_id');
+        $programsCompleted = $totals->filter(fn ($n, $id) => $n > 0 && ($doneByProgram[$id] ?? 0) >= $n)->count();
+        $overall = $totals->sum() > 0 ? round($doneByProgram->sum() / $totals->sum(), 3) : 0.0;
+
+        $stats = [
             'total_sessions' => (clone $base)->count(),
             'total_minutes' => (int) (clone $base)->sum('duration_minutes'),
             'active_days' => count($days),
             'current_streak' => $streak,
+            'best_streak' => $this->bestStreak($days),
             'this_week' => (clone $base)->where('completed_at', '>=', now()->startOfWeek())->count(),
+            'programs_completed' => $programsCompleted,
+            'overall_progress' => min(1.0, (float) $overall),
+        ];
+
+        return $stats + $this->milestones($stats);
+    }
+
+    /** Plus longue série de jours consécutifs (les récompenses de série restent acquises). */
+    private function bestStreak(array $days): int
+    {
+        $best = 0;
+        $run = 0;
+        $previous = null;
+        foreach (array_reverse($days) as $d) {
+            $run = ($previous && \Illuminate\Support\Carbon::parse($previous)->addDay()->toDateString() === $d) ? $run + 1 : 1;
+            $best = max($best, $run);
+            $previous = $d;
+        }
+        return $best;
+    }
+
+    /** Niveau atteint et récompenses (définis dans l'admin). */
+    private function milestones(array $stats): array
+    {
+        $value = fn (FitnessMilestone $m) => match ($m->metric) {
+            'minutes' => $stats['total_minutes'],
+            'streak' => $stats['best_streak'],
+            'programs' => $stats['programs_completed'],
+            default => $stats['total_sessions'],
+        };
+        $all = FitnessMilestone::where('is_active', true)->orderBy('threshold')->orderBy('sort_order')->get();
+
+        $levels = $all->where('kind', 'level')->values();
+        $reached = $levels->filter(fn ($m) => $value($m) >= $m->threshold);
+        $current = $reached->last();
+        $next = $levels->first(fn ($m) => $value($m) < $m->threshold);
+        $levelNumber = $current ? $levels->search(fn ($m) => $m->id === $current->id) + 1 : 0;
+
+        return [
+            'level' => $current ? [
+                'number' => $levelNumber,
+                'name' => $current->name,
+                'description' => $current->description,
+            ] : null,
+            'next_level' => $next ? [
+                'number' => $levelNumber + 1,
+                'name' => $next->name,
+                'metric' => $next->metric,
+                'threshold' => $next->threshold,
+                'current' => $value($next),
+            ] : null,
+            'badges' => $all->where('kind', 'badge')->sortBy('sort_order')->values()->map(fn ($m) => [
+                'id' => $m->id,
+                'name' => $m->name,
+                'description' => $m->description,
+                'metric' => $m->metric,
+                'threshold' => $m->threshold,
+                'current' => min($value($m), $m->threshold),
+                'earned' => $value($m) >= $m->threshold,
+            ])->all(),
         ];
     }
 }

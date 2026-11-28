@@ -6,7 +6,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class FitnessProgram extends Model
 {
-    public const CATEGORIES = ['yoga' => 'Yoga', 'training' => 'Entraînement sportif'];
+    /** Espaces sportifs gérés dans l'admin : clé => nom. */
+    public static function categories(): array
+    {
+        return FitnessCategory::orderBy('sort_order')->orderBy('id')->pluck('name', 'key')->all();
+    }
     public const LEVELS = ['debutant' => 'Débutant', 'intermediaire' => 'Intermédiaire', 'avance' => 'Avancé'];
     public const DURATIONS = [7, 21, 30];
 

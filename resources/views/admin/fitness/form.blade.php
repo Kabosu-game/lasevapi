@@ -29,7 +29,7 @@
                     <div class="mb-3">
                         <label class="form-label" for="category">Catégorie</label>
                         <select id="category" name="category" class="form-select">
-                            @foreach(\App\Models\FitnessProgram::CATEGORIES as $value => $label)
+                            @foreach(\App\Models\FitnessProgram::categories() as $value => $label)
                                 <option value="{{ $value }}" @selected(old('category', $program->category) === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
